@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento de Kits</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js"></script>
+
+  <!-- Favicon em SVG -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,
+    %3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E
+      %3Ccircle cx='50' cy='50' r='40' fill='blue' /%3E
+      %3Ctext x='50' y='57' font-size='32' text-anchor='middle' fill='white'%3EA%3C/text%3E
+    %3C/svg%3E">
+    <style>
+        [x-cloak] { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Sistema de Gerenciamento de Kits</h1>
+            <div class="flex flex-wrap gap-4">
+                <button onclick="showNewForm()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Novo Registro
+                </button>
+                <button onclick="exportToCSV()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Exportar CSV
+                </button>
+                <label class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition duration-300 cursor-pointer flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path>
+                    </svg>
+                    Importar CSV
+                    <input type="file" id="csvFile" accept=".csv" onchange="importFromCSV(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+
+        <!-- Form Modal -->
+        <div id="formModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+            <div class="flex items-center justify-center min-h-screen p-4">
+                <div class="bg-white rounded-lg max-w-4xl w-full max-h-screen overflow-y-auto">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 id="formTitle" class="text-2xl font-bold">Novo Registro</h2>
+                            <button onclick="closeForm()" class="text-gray-500 hover:text-gray-700">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <form id="kitForm" onsubmit="saveRecord(event)">
+                            <input type="hidden" id="recordId">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <!-- Left Column -->
+                                <div class="space-y-4">
+                                    <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Informações Principais</h3>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Data Principal</label>
+                                        <input type="date" id="data_principal" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Vendedor</label>
+                                        <input type="text" id="nome_vendedor" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Total Kits para Cobrar</label>
+                                        <input type="number" id="total_kits_para_cobrar" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Total Kits Novos</label>
+                                        <input type="number" id="total_kits_novos" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Kits Entregues no Dia</label>
+                                        <input type="number" id="kits_entregues_dia" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Kits Entregues Geral</label>
+                                        <input type="number" id="kits_entregues_geral" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Falta Entregar</label>
+                                        <input type="number" id="falta_entregar" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Kits Cobrados Geral</label>
+                                        <input type="number" id="kits_cobrados_geral" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+
+                                <!-- Right Column -->
+                                <div class="space-y-4">
+                                    <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Valores Financeiros</h3>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Valor de Saída</label>
+                                        <input type="number" step="0.01" id="valor_saida" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Valor Recebido</label>
+                                        <input type="number" step="0.01" id="valor_recebido" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Valor Depositado</label>
+                                        <input type="number" step="0.01" id="valor_depositado" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Cartão</label>
+                                        <input type="number" step="0.01" id="cartao" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Cheque</label>
+                                        <input type="number" step="0.01" id="cheque" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Depósito Consultora</label>
+                                        <input type="number" step="0.01" id="deposito_consultora" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                                <!-- Despesas -->
+                                <div class="space-y-4">
+                                    <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Despesas</h3>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Data de Saída</label>
+                                        <input type="date" id="data_saida" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Total Cobrado</label>
+                                        <input type="number" step="0.01" id="total_cobrado" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Kits Cobrados no Dia</label>
+                                        <input type="number" id="kits_cobrados_dia" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Alimentação</label>
+                                        <input type="number" step="0.01" id="despesa_diaria_alimentacao" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Gasolina</label>
+                                        <input type="number" step="0.01" id="despesa_gasolina" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Mais Despesas</h3>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Hospedagem</label>
+                                        <input type="number" step="0.01" id="despesa_hospedagem" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Carro</label>
+                                        <input type="number" step="0.01" id="despesa_carro" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Xerox</label>
+                                        <input type="number" step="0.01" id="despesa_xerox" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Balsa</label>
+                                        <input type="number" step="0.01" id="despesa_balsa" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Outros</label>
+                                        <input type="number" step="0.01" id="despesa_outros" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 flex justify-end space-x-4">
+                                <button type="button" onclick="closeForm()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition duration-300">Cancelar</button>
+                                <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition duration-300">Salvar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Modal -->
+        <div id="reportModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+            <div class="flex items-center justify-center min-h-screen p-4">
+                <div class="bg-white rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">Relatório do Registro</h2>
+                            <button onclick="closeReport()" class="text-gray-500 hover:text-gray-700">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div id="reportContent" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Records List -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Registros</h2>
+            <div id="recordsList" class="space-y-4"></div>
+            <div id="loadingMore" class="text-center py-4 hidden">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                <p class="text-gray-600 mt-2">Carregando mais registros...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database configuration
+        const DB_NAME = 'KitManagementSystem';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'records';
+        let db;
+
+        // State management
+        let currentOffset = 0;
+        const PAGE_SIZE = 100;
+        let isLoadingMore = false;
+        let hasMoreRecords = true;
+
+        // Initialize database
+        async function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve();
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        store.createIndex('data_principal', 'data_principal', { unique: false });
+                    }
+                };
+            });
+        }
+
+        // Calculate derived fields
+        function calculateDerivedFields(record) {
+            record.despesa_total_despesa = 
+                parseFloat(record.despesa_diaria_alimentacao || 0) +
+                parseFloat(record.despesa_gasolina || 0) +
+                parseFloat(record.despesa_hospedagem || 0) +
+                parseFloat(record.despesa_carro || 0) +
+                parseFloat(record.despesa_xerox || 0) +
+                parseFloat(record.despesa_balsa || 0) +
+                parseFloat(record.despesa_outros || 0);
+            
+            record.valor_despesa = record.despesa_total_despesa;
+            
+            record.total_restante_dia = 
+                parseFloat(record.total_cobrado || 0) - record.despesa_total_despesa;
+            
+            record.valor_em_maos = 
+                parseFloat(record.valor_recebido || 0) - 
+                parseFloat(record.valor_depositado || 0) - 
+                parseFloat(record.cartao || 0) - 
+                parseFloat(record.cheque || 0) - 
+                parseFloat(record.deposito_consultora || 0) - 
+                record.despesa_total_despesa;
+            
+            record.valor_repasse = 
+                parseFloat(record.valor_recebido || 0) - 
+                parseFloat(record.valor_saida || 0);
+        }
+
+        // Save record
+        async function saveRecord(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const record = {
+                id: document.getElementById('recordId').value || uuid.v4(),
+                data_principal: document.getElementById('data_principal').value,
+                nome_vendedor: document.getElementById('nome_vendedor').value,
+                total_kits_para_cobrar: parseFloat(document.getElementById('total_kits_para_cobrar').value),
+                total_kits_novos: parseFloat(document.getElementById('total_kits_novos').value),
+                kits_entregues_dia: parseFloat(document.getElementById('kits_entregues_dia').value),
+                kits_entregues_geral: parseFloat(document.getElementById('kits_entregues_geral').value),
+                falta_entregar: parseFloat(document.getElementById('falta_entregar').value),
+                kits_cobrados_geral: parseFloat(document.getElementById('kits_cobrados_geral').value),
+                valor_saida: parseFloat(document.getElementById('valor_saida').value),
+                valor_recebido: parseFloat(document.getElementById('valor_recebido').value),
+                valor_depositado: parseFloat(document.getElementById('valor_depositado').value),
+                cartao: parseFloat(document.getElementById('cartao').value),
+                cheque: parseFloat(document.getElementById('cheque').value),
+                deposito_consultora: parseFloat(document.getElementById('deposito_consultora').value),
+                data_saida: document.getElementById('data_saida').value,
+                total_cobrado: parseFloat(document.getElementById('total_cobrado').value),
+                kits_cobrados_dia: parseFloat(document.getElementById('kits_cobrados_dia').value),
+                despesa_diaria_alimentacao: parseFloat(document.getElementById('despesa_diaria_alimentacao').value),
+                despesa_gasolina: parseFloat(document.getElementById('despesa_gasolina').value),
+                despesa_hospedagem: parseFloat(document.getElementById('despesa_hospedagem').value),
+                despesa_carro: parseFloat(document.getElementById('despesa_carro').value),
+                despesa_xerox: parseFloat(document.getElementById('despesa_xerox').value),
+                despesa_balsa: parseFloat(document.getElementById('despesa_balsa').value),
+                despesa_outros: parseFloat(document.getElementById('despesa_outros').value)
+            };
+            
+            calculateDerivedFields(record);
+            
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            await store.put(record);
+            
+            closeForm();
+            resetAndLoadRecords();
+        }
+
+        // Get records with pagination
+        async function getRecords(offset = 0, limit = PAGE_SIZE) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const index = store.index('data_principal');
+                
+                const records = [];
+                const range = IDBKeyRange.lowerBound(new Date(0));
+                const request = index.openCursor(range, 'prev');
+                
+                let skipped = 0;
+                let taken = 0;
+                
+                request.onsuccess = (event) => {
+                    const cursor = event.target.result;
+                    
+                    if (cursor && skipped < offset) {
+                        skipped++;
+                        cursor.continue();
+                    } else if (cursor && taken < limit) {
+                        records.push(cursor.value);
+                        taken++;
+                        cursor.continue();
+                    } else {
+                        resolve(records);
+                    }
+                };
+                
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Delete record
+        async function deleteRecord(id) {
+            if (confirm('Tem certeza que deseja excluir este registro?')) {
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                await store.delete(id);
+                resetAndLoadRecords();
+            }
+        }
+
+        // Get single record
+        async function getRecord(id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.get(id);
+                
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Load records
+        async function loadRecords() {
+            if (isLoadingMore || !hasMoreRecords) return;
+            
+            isLoadingMore = true;
+            document.getElementById('loadingMore').classList.remove('hidden');
+            
+            try {
+                const records = await getRecords(currentOffset, PAGE_SIZE);
+                
+                if (records.length < PAGE_SIZE) {
+                    hasMoreRecords = false;
+                }
+                
+                const container = document.getElementById('recordsList');
+                
+                if (currentOffset === 0) {
+                    container.innerHTML = '';
+                }
+                
+                records.forEach(record => {
+                    const div = document.createElement('div');
+                    div.className = 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-300 fade-in';
+                    div.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-lg font-semibold">${record.nome_vendedor}</h3>
+                                <p class="text-gray-600">${new Date(record.data_principal).toLocaleDateString('pt-BR')}</p>
+                                <p class="text-sm text-gray-500">Kits: ${record.total_kits_para_cobrar} | Valor: R$ ${record.total_cobrado.toFixed(2)}</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="viewReport('${record.id}')" class="text-blue-500 hover:text-blue-700">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="editRecord('${record.id}')" class="text-yellow-500 hover:text-yellow-700">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="deleteRecord('${record.id}')" class="text-red-500 hover:text-red-700">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                
+                currentOffset += records.length;
+                
+            } catch (error) {
+                console.error('Error loading records:', error);
+            } finally {
+                isLoadingMore = false;
+                document.getElementById('loadingMore').classList.add('hidden');
+            }
+        }
+
+        // Reset and load records
+        function resetAndLoadRecords() {
+            currentOffset = 0;
+            hasMoreRecords = true;
+            loadRecords();
+        }
+
+        // Show new form
+        function showNewForm() {
+            document.getElementById('formTitle').textContent = 'Novo Registro';
+            document.getElementById('kitForm').reset();
+            document.getElementById('recordId').value = '';
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        // Close form
+        function closeForm() {
+            document.getElementById('formModal').classList.add('hidden');
+        }
+
+        // Edit record
+        async function editRecord(id) {
+            const record = await getRecord(id);
+            if (record) {
+                document.getElementById('formTitle').textContent = 'Editar Registro';
+                document.getElementById('recordId').value = record.id;
+                
+                // Fill all fields
+                Object.keys(record).forEach(key => {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        element.value = record[key];
+                    }
+                });
+                
+                document.getElementById('formModal').classList.remove('hidden');
+            }
+        }
+
+        // View report
+        async function viewReport(id) {
+            const record = await getRecord(id);
+            if (record) {
+                const content = document.getElementById('reportContent');
+                content.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">Informações Básicas</h4>
+                            <p><strong>Data:</strong> ${new Date(record.data_principal).toLocaleDateString('pt-BR')}</p>
+                            <p><strong>Vendedor:</strong> ${record.nome_vendedor}</p>
+                            <p><strong>Total Kits:</strong> ${record.total_kits_para_cobrar}</p>
+                            <p><strong>Kits Novos:</strong> ${record.total_kits_novos}</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">Valores</h4>
+                            <p><strong>Total Cobrado:</strong> R$ ${record.total_cobrado.toFixed(2)}</p>
+                            <p><strong>Valor Recebido:</strong> R$ ${record.valor_recebido.toFixed(2)}</p>
+                            <p><strong>Despesas:</strong> R$ ${record.despesa_total_despesa.toFixed(2)}</p>
+                            <p><strong>Valor em Mãos:</strong> R$ ${record.valor_em_maos.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-gray-100 rounded">
+                        <h4 class="font-semibold text-gray-700 mb-2">Resumo</h4>
+                        <p><strong>Valor de Repasse:</strong> R$ ${record.valor_repasse.toFixed(2)}</p>
+                        <p><strong>Total Restante do Dia:</strong> R$ ${record.total_restante_dia.toFixed(2)}</p>
+                    </div>
+                `;
+                document.getElementById('reportModal').classList.remove('hidden');
+            }
+        }
+
+        // Close report
+        function closeReport() {
+            document.getElementById('reportModal').classList.add('hidden');
+        }
+
+        // Export to CSV
+        async function exportToCSV() {
+            const records = await getRecords(0, Number.MAX_SAFE_INTEGER);
+            if (records.length === 0) {
+                alert('Nenhum registro para exportar');
+                return;
+            }
+
+            const headers = Object.keys(records[0]).join(',');
+            const csv = [
+                headers,
+                ...records.map(record => 
+                    Object.values(record).map(v => 
+                        typeof v === 'string' && v.includes(',') ? `"${v}"` : v
+                    ).join(',')
+                )
+            ].join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `registros_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+
+        // Import from CSV
+        function importFromCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const csv = e.target.result;
+                const lines = csv.split('\n');
+                const headers = lines[0].split(',');
+
+                for (let i = 1; i < lines.length; i++) {
+                    const values = lines[i].split(',');
+                    if (values.length !== headers.length) continue;
+
+                    const record = {};
+                    headers.forEach((header, index) => {
+                        const key = header.trim();
+                        let value = values[index].trim();
+                        if (value.startsWith('"') && value.endsWith('"')) {
+                            value = value.slice(1, -1);
+                        }
+                        record[key] = isNaN(value) || value === '' ? value : parseFloat(value);
+                    });
+
+                    calculateDerivedFields(record);
+                    
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const store = transaction.objectStore(STORE_NAME);
+                    await store.put(record);
+                }
+
+                event.target.value = '';
+                resetAndLoadRecords();
+                alert('Importação concluída com sucesso!');
+            };
+            reader.readAsText(file);
+        }
+
+        // Infinite scroll
+        function handleScroll() {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 100) {
+                loadRecords();
+            }
+        }
+
+        // Initialize
+        async function init() {
+            await initDB();
+            loadRecords();
+            window.addEventListener('scroll', handleScroll);
+        }
+
+        // Start when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

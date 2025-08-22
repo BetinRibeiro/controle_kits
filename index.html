@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Premium - Bem-vindo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Favicon em SVG -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,
+    %3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E
+      %3Ccircle cx='50' cy='50' r='40' fill='blue' /%3E
+      %3Ctext x='50' y='57' font-size='32' text-anchor='middle' fill='white'%3EA%3C/text%3E
+    %3C/svg%3E">
+  <style>
+    [x-cloak] { display: none !important; }
+    .fade-in { animation: fadeIn 0.6s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .slide-up { animation: slideUp 0.6s ease-out; }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+
+  <!-- Container Principal -->
+  <div class="container mx-auto px-4 py-8 max-w-6xl">
+
+    <!-- Hero -->
+    <div class="grid lg:grid-cols-2 gap-12 items-center bg-white rounded-2xl shadow-xl p-8 fade-in">
+      
+      <!-- Texto -->
+      <div class="text-center lg:text-left">
+        <h1 class="text-5xl lg:text-6xl font-bold text-gray-800 mb-6">
+          Sistema <span class="text-blue-600">Premium</span>
+        </h1>
+        <p class="text-lg text-gray-600 mb-8 leading-relaxed">
+          Transforme sua gestão com tecnologia de ponta. Controle total, segurança máxima e performance excepcional.
+        </p>
+
+        <!-- Features -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 slide-up">
+          <div class="bg-gray-50 p-4 rounded-xl shadow border text-center">
+            <i class="fas fa-shield-alt text-blue-500 text-2xl mb-2"></i>
+            <p class="text-gray-700 text-sm">Segurança Avançada</p>
+          </div>
+          <div class="bg-gray-50 p-4 rounded-xl shadow border text-center">
+            <i class="fas fa-rocket text-purple-500 text-2xl mb-2"></i>
+            <p class="text-gray-700 text-sm">Performance Ultra</p>
+          </div>
+          <div class="bg-gray-50 p-4 rounded-xl shadow border text-center">
+            <i class="fas fa-chart-line text-green-500 text-2xl mb-2"></i>
+            <p class="text-gray-700 text-sm">Analytics em Tempo Real</p>
+          </div>
+        </div>
+
+        <!-- Botão CTA -->
+        <button onclick="acessarSistema()" 
+          class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow-md transition slide-up">
+          Acessar Sistema <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+
+      <!-- Lado direito - Ilustração -->
+      <div class="hidden lg:flex items-center justify-center">
+        <div class="relative w-72 h-72">
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-40 h-40 bg-blue-100 rounded-full blur-xl"></div>
+            <i class="fas fa-cube text-5xl text-blue-600 absolute"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 fade-in">
+      <div class="bg-white rounded-xl shadow p-6 text-center">
+        <div class="text-3xl font-bold text-gray-800 mb-2">10K+</div>
+        <div class="text-gray-500">Usuários Ativos</div>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6 text-center">
+        <div class="text-3xl font-bold text-gray-800 mb-2">99.9%</div>
+        <div class="text-gray-500">Uptime Garantido</div>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6 text-center">
+        <div class="text-3xl font-bold text-gray-800 mb-2">24/7</div>
+        <div class="text-gray-500">Suporte Técnico</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-gray-900/80 z-50 hidden items-center justify-center">
+    <div class="text-center">
+      <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <p class="text-white text-lg">Redirecionando...</p>
+    </div>
+  </div>
+
+  <script>
+    function acessarSistema() {
+      const overlay = document.getElementById('loadingOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      setTimeout(() => {
+        window.location.href = 'login.html';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
